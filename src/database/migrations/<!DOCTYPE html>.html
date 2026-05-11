@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Pecahan PRO</title>
+
+<style>
+body { font-family: Arial; text-align: center; background:#f4f6f9; }
+.container { max-width:600px; margin:auto; }
+
+.card {
+    background:#3498db; color:white;
+    padding:15px; border-radius:10px;
+    cursor:grab;
+}
+
+.drop-zone {
+    width:60px;height:60px;
+    border:2px dashed #aaa;
+    display:flex;align-items:center;justify-content:center;
+}
+
+.flex { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+button { padding:10px; border:none; border-radius:8px; cursor:pointer; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>🎮 Game Pecahan PRO</h2>
+
+<p>Level: <span id="level">1</span></p>
+<p>⏱ Waktu: <span id="time">30</span>s</p>
+<p>🏆 Score: <span id="score">0</span></p>
+
+<div id="cards" class="flex"></div>
+<div id="zones" class="flex"></div>
+
+<br>
+<button onclick="check()">Cek</button>
+<button onclick="nextLevel()">Next</button>
+<button onclick="resetGame()">Reset</button>
+
+<p id="result"></p>
+</div>
+
+<audio id="correct" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+<audio id="wrong" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
+<script>
+let level = 1;
+let score = localStorage.getItem("score") || 0;
+let time = 30;
+let timer;
+
+document.getElementById("score").innerText = score;
+
+function generateFractions(level){
+    let base = [
+        {t:"1/2",v:1/2},{t:"1/4",v:1/4},
+        {t:"3/4",v:3/4},{t:"1/8",v:1/8}
+    ];
+
+    if(level >= 2){
+        base.push({t:"2/3",v:2/3},{t:"3/5",v:3/5});
+    }
+
+    if(level >= 3){
+        base.push({t:"5/6",v:5/6},{t:"7/8",v:7/8});
+    }
+
+    return base.sort(()=>Math.random()-0.5).slice(0,4+level);
+}
+
+let current = [];
+
+function init(){
+    clearInterval(timer);
+    time = 30 - (level*2);
+    if(time < 10) time = 10;
+
+    document.getElementById("time").innerText = time;
+    document.getElementById("level").innerText = level;
+
+    current = generateFractions(level);
+
+    let cards = document.getElementById("cards");
+    let zones = document.getElementById("zones");
+
+    cards.innerHTML="";
+    zones.innerHTML="";
+
+    current.forEach(f=>{
+        let c=document.createElement("div");
+        c.className="card";
+        c.innerText=f.t;
+        c.draggable=true;
+        c.dataset.v=f.v;
+
+        c.ondragstart=e=>drag=e.target;
+        cards.appendChild(c);
+    });
+
+    current.forEach(()=>{
+        let z=document.createElement("div");
+        z.className="drop-zone";
+
+        z.ondragover=e=>e.preventDefault();
+        z.ondrop=e=>{
+            e.preventDefault();
+            z.innerHTML="";
+            z.appendChild(drag);
+        };
+
+        zones.appendChild(z);
+    });
+
+    timer=setInterval(()=>{
+        time--;
+        document.getElementById("time").innerText=time;
+
+        if(time<=0){
+            clearInterval(timer);
+            document.getElementById("result").innerText="⏰ Waktu habis!";
+        }
+    },1000);
+}
+
+let drag;
+
+function check(){
+    let zones=document.querySelectorAll(".drop-zone");
+    let arr=[];
+
+    zones.forEach(z=>{
+        if(!z.firstChild) arr.push(null);
+        else arr.push(parseFloat(z.firstChild.dataset.v));
+    });
+
+    if(arr.includes(null)){
+        document.getElementById("result").innerText="Isi semua!";
+        return;
+    }
+
+    let sorted=[...arr].sort((a,b)=>a-b);
+    let correct=arr.every((v,i)=>v===sorted[i]);
+
+    if(correct){
+        document.getElementById("correct").play();
+        score++;
+        localStorage.setItem("score",score);
+        document.getElementById("score").innerText=score;
+        document.getElementById("result").innerText="✅ Benar!";
+    }else{
+        document.getElementById("wrong").play();
+        document.getElementById("result").innerText="❌ Salah!";
+    }
+}
+
+function nextLevel(){
+    level++;
+    init();
+}
+
+function resetGame(){
+    level=1;
+    score=0;
+    localStorage.setItem("score",0);
+    init();
+}
+
+init();
+</script>
+
+</body>
+</html>
